@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare a blog article locally, then create/inspect/verify a draft over SSH."""
+"""Prepare a blog article locally and manage its unpublished WeChat draft over SSH."""
 import argparse
 import base64
+import hashlib
 import json
 import mimetypes
 import shlex
@@ -84,7 +85,7 @@ def credentials(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('prepare', 'inspect', 'create', 'verify'))
+    parser.add_argument('mode', choices=('prepare', 'inspect', 'create', 'verify', 'replace-cover'))
     parser.add_argument('--post', required=True, type=Path)
     parser.add_argument('--html', type=Path, help='Optional reviewed HTML with an <article> wrapper')
     parser.add_argument('--ssh-key', type=Path, default=Path.home() / 'Downloads/codex.pem')
@@ -99,13 +100,26 @@ def main():
                           'server': SERVER, 'mode': 'local_only'}, ensure_ascii=False, indent=2))
         return 0
     # A saved ID always takes precedence over title search on repeated creation attempts.
-    if args.mode == 'verify' or (args.mode == 'create' and receipt.exists()):
-        data['media_id'] = json.loads(receipt.read_text())['draft_media_id']
-        data['mode'] = 'verify'
+    if args.mode in ('verify', 'replace-cover') or (args.mode == 'create' and receipt.exists()):
+        saved = json.loads(receipt.read_text())
+        data['media_id'] = saved['draft_media_id']
+        if args.mode == 'replace-cover':
+            if (not saved.get('verified') or saved.get('mode') != 'draft'
+                    or saved.get('source_url') != data['source_url'] or saved.get('title') != data['title']):
+                raise RuntimeError('Verify the original draft and its receipt before replacing its cover')
+            if len(data['assets']) != 1 or data['image_count'] != 1:
+                raise RuntimeError('Expected one body image shared with the cover')
+        else:
+            data['mode'] = 'verify'
+        if saved.get('cover_check'):
+            data['cover_check'] = saved['cover_check']
     for item in data['assets']:
         path = Path(item.pop('path'))
-        if data['mode'] == 'create':
-            item['data'] = base64.b64encode(path.read_bytes()).decode('ascii')
+        if data['mode'] in ('create', 'replace-cover'):
+            raw = path.read_bytes()
+            item['data'] = base64.b64encode(raw).decode('ascii')
+            if data['mode'] == 'replace-cover':
+                data['cover_sha256'] = hashlib.sha256(raw).hexdigest()
     data['credentials'] = credentials(args.env_file.expanduser())
     worker = (ROOT / 'tooling/wechat-draft-worker.py').read_text()
     command = ['ssh', '-i', str(args.ssh_key.expanduser()), '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
@@ -124,7 +138,7 @@ def main():
             event = json.loads(line)
         except ValueError:
             continue
-        if event.get('stage') in ('created', 'verified'):
+        if event.get('stage') in ('created', 'verified', 'cover_pending'):
             receipt.parent.mkdir(exist_ok=True)
             temp = receipt.with_suffix('.json.tmp')
             temp.write_text(json.dumps(event, ensure_ascii=False, indent=2) + '\n')

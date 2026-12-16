@@ -10,7 +10,7 @@
 - 使用 `POST /cgi-bin/stable_token`，`force_refresh: false`。不要再默认使用 Hermes 旧脚本的 `GET /cgi-bin/token`。
 - JSON 请求使用 UTF-8、`ensure_ascii=False`；响应从原始字节按 UTF-8 解码，不能依赖 `requests.Response.encoding`。
 - 永久素材接口上传现有封面和正文图片，并将正文图片地址换成微信返回的素材 URL。本次 PNG 约 2.7 MB，实际上传成功，无须重新生成或压缩封面。
-- 只调用草稿创建、列表和读取接口；脚本没有发布接口或 `--publish` 参数。
+- 草稿操作包括查重、创建、读取，以及明确指定的原稿换图。脚本没有发布接口或 `--publish` 参数。
 
 ## 操作命令
 
@@ -28,11 +28,20 @@ python3 tooling/wechat-draft.py create --post source/_posts/child-dont-touch.md
 
 # 根据回执中的 media_id 回读核对
 python3 tooling/wechat-draft.py verify --post source/_posts/child-dont-touch.md
+
+# 仅在明确要求替换原草稿封面时使用。先同步本地文章和微信排版稿中的图片
+python3 tooling/wechat-draft.py replace-cover --post source/_posts/sanxing-diary-one-more-character.md
 ```
 
 下次将 `--post` 换成目标文章路径即可。用户说“最新一篇”时，以文章 front matter 的 `date` 选择，不能按文件修改时间选。脚本自动使用 `wechat-drafts/<slug>.html` 已审核排版稿；若不存在，则从原文 Markdown 渲染为简单排版。也可用 `--html /绝对路径/稿件.html` 指定排版稿；完整网页必须以 `<article>` 包住正文。文字和图片必须与 Markdown 原文一致，否则停止。
 
 默认 SSH 私钥为 `~/Downloads/codex.pem`，可用 `--ssh-key` 指定；保持严格主机密钥检查。`--env-file` 可指定凭据文件，不把凭据作为命令行参数。文章需有 `title`、`date`、`cover`，图片必须是博客 `source/` 下已有的 PNG/JPG/GIF。外链图片、SVG 或主动内容会被拒绝，先准备符合公众号要求的现有素材；需要生成或编辑图片时遵守项目图片 skill。
+
+## 原稿换图
+
+`replace-cover` 适用于封面与唯一一张正文图片共用同一文件的单篇草稿。按旧回执查 ID，再核对同名稿数量、标题、作者、摘要、原文链接和正文。目标不唯一或正文不一致时停止。上传新素材后再次读取原稿，确认内容未发生变化，再通过 `draft/update` 更新原 ID 下的封面及正文图片，保留原稿段落和评论设置。
+
+更新后按同一 ID 回读，核对封面素材 ID 及正文图片在微信域名下的路径，兼容 `src` 和 `data-src`。成功回执记录图片 SHA-256，同图重复执行只核对。若回执停在 `cover_pending`，用 `verify` 检查原 ID，核实结果之前不要重复写入或另建一篇。
 
 ## 验证与防重复
 
