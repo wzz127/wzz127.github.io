@@ -3,7 +3,7 @@ title: 只多了一个“还”字，日记里的小狗就不见了
 date: 2026-12-16 10:35:51
 author: k_fad
 description: 三省的日记有 500 字的上限。为了留住最后一句更正，我挪了挪句子的位置，却发现自己舍不得删掉另一句话。
-cover: /images/covers/sanxing-diary-cat-or-dog-cover.jpg
+cover: /images/covers/sanxing-diary-one-more-character-cover.png
 categories:
   - sanxing
 tags:
@@ -12,7 +12,7 @@ tags:
   - 产品设计
 ---
 
-![摊开的日记本上，一只铅笔画的小猫和一只蜡笔画的小狗](/images/covers/sanxing-diary-cat-or-dog-cover.jpg)
+![小狗沿着蓝铅笔画出的线跃向戴墨镜的太阳，尾巴渐渐散成蜡笔碎点](/images/covers/sanxing-diary-one-more-character-cover.png)
 
 “我给太阳画了一副墨镜。”
 
