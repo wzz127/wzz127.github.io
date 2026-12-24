@@ -3,12 +3,15 @@ title: 35 岁的转折点
 date: 2026-12-24 09:34:42
 author: k_fad
 description: 在同一家公司待了多年，架构调整后，我一边谈转岗和降薪，一边重新开始投简历。
+cover: /images/covers/how-i-rank-my-next-job.png
 categories:
   - 日常生活
 tags:
   - 35岁的转折点
   - 工作
 ---
+
+![木桌前翻看两页简历与笔记本的背影](/images/covers/how-i-rank-my-next-job.png)
 
 前几天的一个上午，我投了两份简历。一份是数据开发，一份是 AI 应用开发。两份都是两页纸，写的是同一个人的这些年。招聘网站上，两条「投递成功」前后相隔不到一分钟。这几天花在选岗位、改简历上的工夫，到了页面上，就剩两行。
 
